@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>设备数据大屏</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: rgba(9, 25, 46, 0.8);
+      --panel-strong: rgba(10, 34, 63, 0.94);
+      --line: rgba(117, 181, 255, 0.18);
+      --text: #ebf5ff;
+      --muted: #8eadd1;
+      --accent: #5be7ff;
+      --accent-2: #68ffa8;
+      --panel-edge: rgba(255, 255, 255, 0.05);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(91, 231, 255, 0.16), transparent 28%),
+        radial-gradient(circle at top right, rgba(104, 255, 168, 0.14), transparent 22%),
+        linear-gradient(135deg, #030812 0%, #07111f 38%, #081a31 100%);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+      border-radius: 50%;
+    }
+
+    body::before {
+      top: -18vh;
+      right: -8vw;
+      width: 40vw;
+      height: 40vw;
+      background: radial-gradient(circle, rgba(91, 231, 255, 0.18), transparent 62%);
+      filter: blur(10px);
+    }
+
+    body::after {
+      bottom: -20vh;
+      left: -12vw;
+      width: 42vw;
+      height: 42vw;
+      background: radial-gradient(circle, rgba(104, 255, 168, 0.12), transparent 64%);
+      filter: blur(16px);
+    }
+
+    .screen {
+      position: relative;
+      z-index: 1;
+      width: min(1500px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 24px 0 32px;
+    }
+
+    .topbar {
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 20px;
+      padding: 26px 28px 24px;
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      background:
+        linear-gradient(135deg, rgba(91, 231, 255, 0.08), transparent 30%),
+        linear-gradient(180deg, rgba(7, 20, 37, 0.95), rgba(7, 20, 37, 0.72));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      text-align: center;
+    }
+
+    .topbar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, transparent, rgba(91, 231, 255, 0.08), transparent),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 45%);
+      pointer-events: none;
+    }
+
+    .topbar::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -26px;
+      transform: translateX(-50%);
+      width: 240px;
+      height: 70px;
+      background: radial-gradient(circle, rgba(91, 231, 255, 0.28), transparent 72%);
+      filter: blur(12px);
+      pointer-events: none;
+    }
+
+    .title-wrap h1 {
+      position: relative;
+      margin: 0;
+      font-size: clamp(28px, 3.2vw, 42px);
+      letter-spacing: 0.16em;
+      font-weight: 700;
+      text-shadow: 0 0 22px rgba(91, 231, 255, 0.18);
+    }
+
+    .title-wrap p {
+      position: relative;
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, var(--panel-strong), var(--panel));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 22%),
+        linear-gradient(135deg, rgba(91, 231, 255, 0.06), transparent 24%);
+      pointer-events: none;
+    }
+
+    .panel::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border-radius: inherit;
+      border: 1px solid var(--panel-edge);
+      pointer-events: none;
+    }
+
+    .sidebar {
+      padding: 20px;
+      position: sticky;
+      top: 24px;
+      max-height: calc(100vh - 48px);
+      overflow: hidden;
+    }
+
+    .sidebar h2,
+    .content-head h2 {
+      position: relative;
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+
+    .sidebar small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .nav {
+      margin-top: 18px;
+      display: grid;
+      gap: 12px;
+      max-height: calc(100vh - 140px);
+      overflow-y: auto;
+      padding-right: 6px;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(91, 231, 255, 0.45) transparent;
+    }
+
+    .nav::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .nav::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .nav::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: rgba(91, 231, 255, 0.35);
+    }
+
+    .nav-item {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      border: 1px solid rgba(117, 181, 255, 0.14);
+      background:
+        linear-gradient(180deg, rgba(14, 36, 64, 0.9), rgba(8, 24, 44, 0.78));
+      border-radius: 20px;
+      padding: 18px 16px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.04),
+        0 12px 24px rgba(0, 0, 0, 0.16);
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+    }
+
+    .nav-item::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(91, 231, 255, 0.08), transparent 36%);
+      pointer-events: none;
+    }
+
+    .nav-item:hover {
+      transform: translateY(-3px);
+      border-color: rgba(91, 231, 255, 0.36);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 18px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .nav-item.active {
+      background:
+        linear-gradient(135deg, rgba(91, 231, 255, 0.24), rgba(104, 255, 168, 0.14)),
+        linear-gradient(180deg, rgba(13, 41, 68, 0.98), rgba(10, 34, 58, 0.9));
+      border-color: rgba(91, 231, 255, 0.42);
+      box-shadow:
+        inset 0 0 0 1px rgba(91, 231, 255, 0.12),
+        0 18px 32px rgba(5, 15, 31, 0.28);
+    }
+
+    .nav-item strong {
+      position: relative;
+      display: block;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .nav-status {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-status::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #7f8fa6;
+      box-shadow: 0 0 10px rgba(127, 143, 166, 0.4);
+    }
+
+    .nav-status.online::before {
+      background: #68ffa8;
+      box-shadow: 0 0 12px rgba(104, 255, 168, 0.5);
+    }
+
+    .nav-status.offline::before {
+      background: #ff7f9f;
+      box-shadow: 0 0 12px rgba(255, 127, 159, 0.45);
+    }
+
+    .nav-status.loading::before {
+      background: #ffcf5a;
+      box-shadow: 0 0 12px rgba(255, 207, 90, 0.45);
+    }
+
+    .nav-status.idle::before {
+      background: #7f8fa6;
+      box-shadow: 0 0 10px rgba(127, 143, 166, 0.4);
+    }
+
+    .content {
+      padding: 24px;
+    }
+
+    .content-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .content-title strong {
+      display: block;
+      font-size: clamp(26px, 2.4vw, 34px);
+      line-height: 1.2;
+      margin-top: 10px;
+      text-shadow: 0 0 18px rgba(91, 231, 255, 0.12);
+    }
+
+    .content-meta {
+      position: relative;
+      display: grid;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding: 16px;
+      border-radius: 22px;
+      background:
+        linear-gradient(135deg, rgba(91, 231, 255, 0.07), transparent 45%),
+        rgba(7, 24, 44, 0.5);
+      border: 1px solid rgba(117, 181, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .statusbar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(160px, 1fr));
+      gap: 12px;
+      min-width: min(360px, 100%);
+    }
+
+    .status-card {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(8, 28, 54, 0.75);
+      border: 1px solid rgba(117, 181, 255, 0.18);
+    }
+
+    .status-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .status-card strong {
+      display: block;
+      font-size: 22px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .metric-card {
+      position: relative;
+      overflow: hidden;
+      padding: 18px 16px;
+      border-radius: 20px;
+      background:
+        linear-gradient(180deg, rgba(12, 34, 61, 0.95), rgba(7, 24, 44, 0.82));
+      border: 1px solid rgba(117, 181, 255, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.04),
+        0 14px 28px rgba(0, 0, 0, 0.16);
+      transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+      min-height: 144px;
+    }
+
+    .metric-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at top right, rgba(91, 231, 255, 0.16), transparent 34%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 28%);
+      pointer-events: none;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(91, 231, 255, 0.4);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 20px 34px rgba(0, 0, 0, 0.22);
+    }
+
+    .metric-label {
+      position: relative;
+      color: var(--muted);
+      font-size: 12px;
+      min-height: 34px;
+      line-height: 1.45;
+    }
+
+    .metric-value {
+      position: relative;
+      margin-top: 10px;
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+      word-break: break-word;
+      text-shadow: 0 0 20px rgba(91, 231, 255, 0.08);
+    }
+
+    .metric-unit {
+      position: relative;
+      margin-top: 6px;
+      color: #9edfff;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .empty-state {
+      padding: 42px 20px;
+      border-radius: 24px;
+      border: 1px dashed rgba(117, 181, 255, 0.18);
+      background:
+        linear-gradient(135deg, rgba(91, 231, 255, 0.06), transparent 38%),
+        rgba(7, 24, 44, 0.45);
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    @media (max-width: 1200px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+        max-height: none;
+        overflow: visible;
+      }
+
+      .metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .nav {
+        max-height: none;
+        overflow: visible;
+        padding-right: 0;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .screen {
+        width: min(100vw - 18px, 100%);
+        padding-top: 12px;
+      }
+
+      .topbar {
+        padding: 18px;
+      }
+
+      .statusbar,
+      .metric-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .content-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <header class="topbar">
+      <div class="title-wrap">
+        <h1>设备数据大屏</h1>
+        <p>Winding &amp; Vacuum Dryer Monitor</p>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel sidebar">
+        <h2>设备目录</h2>
+        <small>点击切换设备最新数据</small>
+        <div class="nav" id="deviceNav"></div>
+      </aside>
+
+      <section class="panel content">
+        <div class="content-head">
+          <div class="content-title">
+            <h2>全量字段概览</h2>
+            <strong id="deviceTitle">加载中</strong>
+          </div>
+        </div>
+        <div class="content-meta">
+          <div class="statusbar">
+            <div class="status-card">
+              <span>最新上传时间</span>
+              <strong id="uploadTime">加载中</strong>
+            </div>
+            <div class="status-card">
+              <span>设备状态</span>
+              <strong id="systemStatus">正在连接</strong>
+            </div>
+          </div>
+        </div>
+        <div class="metric-grid" id="metricGrid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* ======================= 配置区 ======================= */
+
+    // 接口密钥（会暴露在网页源码里，任何人打开网页都能看到）
+    const API_KEY = "nIIJfxjxYTFxyAwQYPsDuw3MPXUb2j6J";
+
+    // 应用 id（这 7 台设备属于同一个应用）
+    const APP_ID = "5072337d5092e97c32989e2f";
+    const BASE_URL = "https://shurui.online-office.net/openapi/v1/app/" + APP_ID + "/entry/";
+
+    // 时间字段名：这 7 个表单都没有 Datetime，时间放在 N_1 里
+    const TIME_KEY = "N_1";
+
+    // 多久没上报就算离线（毫秒）
+    // 设备是每 30 分钟上报一次，所以阈值要比 30 分钟大，否则每次上报间隙都会闪一下"离线"
+    // 65 分钟 = 允许漏报一次；想更严格可以改成 40 分钟
+    const ONLINE_WINDOW_MS = 65 * 60 * 1000;
+
+    // 自动刷新间隔（毫秒）：60 秒。设为 0 关闭自动刷新
+    const AUTO_REFRESH_MS = 60 * 1000;
+
+    // 状态重算间隔（毫秒）：30 秒（不重新请求接口，只按已缓存的时间重算）
+    const STATUS_TICK_MS = 30 * 1000;
+
+    // 设备清单：顺序就是左侧目录的显示顺序，可以随意调换
+    // labels 里填这台设备的字段中文名，格式：{ N_2: "线径", N_3: "长度" }
+    // 没填的字段就直接显示 N_2、N_3 这样的原始名字
+    const DEVICES = [
+      {
+        // 数采集里显示为「真空干燥机」，表单名就是真空干燥机
+        id: "dryer-1", name: "真空干燥机", entry: "55e569c428b156d3754e5429",
+        labels: {
+          N_2: "干燥加热温度",
+          N_3: "空间温度",
+          N_4: "铁芯温度",
+          N_5: "线圈温度",
+          N_6: "真空压力"
+        }
+      },
+      {
+        // 注意：数采集目录里叫「绕线机」，这个表单实际名字是「箔绕机」
+        id: "winder-1", name: "箔绕机", entry: "536ef06f47a2fad0d6a0543b",
+        labels: {
+          N_2: "当前圈数",
+          N_3: "累计圈数",
+          N_4: "当前段数",
+          N_5: "主轴转速"
+        }
+      },
+      {
+        id: "winder-l1", name: "绕线机（左一）", entry: "586c04ba445a428b63195381",
+        labels: {
+          N_2: "总匝数",
+          N_3: "总段数",
+          N_4: "已完成匝数",
+          N_5: "主轴转速"
+        }
+      },
+      {
+        id: "winder-l2", name: "绕线机（左二）", entry: "592a951a7d5cde900487d81b",
+        labels: {
+          N_2: "总匝数",
+          N_3: "总段数",
+          N_4: "已完成匝数",
+          N_5: "主轴转速"
+        }
+      },
+      {
+        id: "winder-r1", name: "绕线机（右一）", entry: "5dc8a94c4a43ae4d5d1af767",
+        labels: {
+          N_2: "总段数",
+          N_3: "总匝数",
+          N_4: "A已完成匝数",
+          N_5: "B已完成匝数",
+          N_6: "主轴转速"
+        }
+      },
+      {
+        // 字段顺序不按编号走：总段数在 N_9，总匝数在 N_2
+        id: "winder-r2", name: "绕线机（右二）", entry: "593453c3f69c5d52ed350536",
+        labels: {
+          N_2: "总匝数",
+          N_3: "已完成匝数",
+          N_4: "主轴实时转速",
+          N_5: "托盘实时Hz",
+          N_6: "线径",
+          N_7: "线径微调",
+          N_8: "手动托盘速度",
+          N_9: "总段数"
+        }
+      },
+      {
+        id: "winder-near", name: "绕线机（近门）", entry: "594eba0382be3c5f58e396ff",
+        labels: {
+          N_2: "总段数",
+          N_3: "总匝数",
+          N_4: "A已完成匝数",
+          N_5: "B已完成匝数",
+          N_6: "主轴转速"
+        }
+      }
+    ];
+
+    // 全局字段名兜底：某台设备没在自己的 labels 里写，就会用这里的
+    const LABELS = {
+    };
+
+    // 不想显示在卡片里的系统字段
+    const HIDE_KEYS = new Set([
+      "Datetime", "appId", "entryId", "_id", "batch_id",
+      "creator", "updater", "deleter",
+      "createTime", "updateTime", "deleteTime",
+      "data_id", "data_appId", "data_entryId", "data_flowState",
+      "data_creator", "data_creatorName", "data_createTime", "data_updateTime",
+      "data_updateBy"
+    ]);
+
+    /* ======================= 以下一般不用改 ======================= */
+
+    const state = {
+      activeDeviceId: DEVICES[0].id,
+      cache: new Map(),
+      deviceStatus: new Map(),
+      timeKeys: new Map()
+    };
+
+    const el = {
+      uploadTime: document.getElementById("uploadTime"),
+      systemStatus: document.getElementById("systemStatus"),
+      deviceNav: document.getElementById("deviceNav"),
+      deviceTitle: document.getElementById("deviceTitle"),
+      metricGrid: document.getElementById("metricGrid")
+    };
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function formatValue(value) {
+      if (value === null || value === undefined || value === "") return "--";
+      if (typeof value === "boolean") return value ? "是" : "否";
+      if (Array.isArray(value)) return value.length ? value.length + " 项" : "--";
+      if (typeof value === "object") return "--";
+
+      const text = String(value).trim();
+      if (text === "") return "--";
+
+      const num = Number(text);
+      const looksLikeNumber =
+        !Number.isNaN(num) &&
+        /^-?\d+(\.\d+)?$/.test(text) &&   // 纯数字
+        text.length <= 12 &&               // 太长的当编号处理
+        !/^-?0\d/.test(text);              // 排除 007 这类编号
+
+      if (looksLikeNumber) {
+        return num.toLocaleString("zh-CN", { maximumFractionDigits: 3 });
+      }
+      return text;
+    }
+
+    function parseTime(value) {
+      if (value === null || value === undefined || value === "") return null;
+
+      // 时间戳
+      if (typeof value === "number") {
+        const d = new Date(value);
+        return Number.isNaN(d.getTime()) ? null : d;
+      }
+
+      const raw = String(value).trim();
+
+      // ISO 格式：2025-11-22T12:00:00.000Z / 2025-11-22T12:00:00+08:00
+      if (/^\d{4}-\d{2}-\d{2}T/i.test(raw)) {
+        const d = new Date(raw);
+        if (!Number.isNaN(d.getTime())) return d;
+      }
+
+      // 常见格式：2025-11-22 20:00:00 / 2025/11/22 20:00
+      const m = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+      if (m) {
+        const d = new Date(
+          Number(m[1]), Number(m[2]) - 1, Number(m[3]),
+          Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0)
+        );
+        return Number.isNaN(d.getTime()) ? null : d;
+      }
+
+      const d = new Date(raw.replace(/-/g, "/"));
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatTime(value) {
+      const date = parseTime(value);
+      if (!date) return typeof value === "string" && value ? value : "--";
+      const pad = n => String(n).padStart(2, "0");
+      return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
+        " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
+    }
+
+    // 识别时间字段：优先用配置里的 TIME_KEY，认不出再自动猜
+    function pickTimeKey(record) {
+      if (!record) return null;
+
+      if (TIME_KEY in record && parseTime(record[TIME_KEY])) return TIME_KEY;
+
+      for (const key of ["Datetime", "datetime", "更新时间", "上传时间", "记录时间", "时间"]) {
+        if (key in record && parseTime(record[key])) return key;
+      }
+
+      const fuzzy = Object.keys(record).find(
+        key => !HIDE_KEYS.has(key) && /(日期|时间|time|date)/i.test(key) && parseTime(record[key])
+      );
+      if (fuzzy) return fuzzy;
+
+      // 最后兜底：找一个值长得像 "2026-11-22 14:30:52" 的字段（比如 N_1）
+      return Object.keys(record).find(
+        key => !HIDE_KEYS.has(key) &&
+          typeof record[key] === "string" &&
+          /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(record[key])
+      ) || null;
+    }
+
+    // 字段按 N_2、N_3 … N_10 的自然顺序排列（避免 N_10 排到 N_2 前面）
+    function naturalCompare(a, b) {
+      return a.localeCompare(b, "zh-CN", { numeric: true, sensitivity: "base" });
+    }
+
+    function describeRecord(record) {
+      const timeKey = pickTimeKey(record);
+      const keys = Object.keys(record || {})
+        .filter(key => key !== timeKey && !HIDE_KEYS.has(key) && !key.startsWith("_"))
+        .sort(naturalCompare);
+      return { timeKey, keys };
+    }
+
+    function labelFor(key, device) {
+      if (device && device.labels && device.labels[key]) return device.labels[key];
+      if (LABELS[key]) return LABELS[key];
+      return key;
+    }
+
+    function getStatusFromRecord(device, record) {
+      const timeKey = state.timeKeys.get(device.id) || pickTimeKey(record);
+      const uploadTime = parseTime(record ? record[timeKey] : null);
+
+      if (!uploadTime) {
+        return { text: "离线", className: "offline" };
+      }
+
+      const isOnline = Date.now() - uploadTime.getTime() <= ONLINE_WINDOW_MS;
+      return {
+        text: isOnline ? "在线" : "离线",
+        className: isOnline ? "online" : "offline"
+      };
+    }
+
+    function renderNav() {
+      el.deviceNav.innerHTML = DEVICES.map(device => {
+        const status = state.deviceStatus.get(device.id);
+        return `
+          <button class="nav-item ${device.id === state.activeDeviceId ? "active" : ""}"
+                  data-device-id="${device.id}" type="button">
+            <strong>${escapeHtml(device.name)}</strong>
+            <span class="nav-status ${status ? status.className : "idle"}">${status ? status.text : "待加载"}</span>
+          </button>
+        `;
+      }).join("");
+
+      el.deviceNav.querySelectorAll(".nav-item").forEach(button => {
+        button.addEventListener("click", () => {
+          const deviceId = button.dataset.deviceId;
+          if (deviceId === state.activeDeviceId) return;
+          state.activeDeviceId = deviceId;
+          renderNav();
+          loadActiveDevice();
+        });
+      });
+    }
+
+    function renderMetrics(device, record) {
+      const { timeKey, keys } = describeRecord(record);
+      state.timeKeys.set(device.id, timeKey);
+
+      if (!keys.length) {
+        renderEmpty("这台设备暂时没有可展示的数据字段。");
+        return;
+      }
+
+      el.metricGrid.innerHTML = keys.map(key => `
+        <article class="metric-card">
+          <div class="metric-label">${escapeHtml(labelFor(key, device))}</div>
+          <div class="metric-value">${escapeHtml(formatValue(record[key]))}</div>
+          <div class="metric-unit"></div>
+        </article>
+      `).join("");
+    }
+
+    function renderEmpty(message) {
+      el.metricGrid.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+    }
+
+    // 鉴权类错误码：只有这几种才值得换一个鉴权头再试
+    const AUTH_ERROR_CODES = new Set([40012, 40013, 40014]);
+
+    async function fetchLatestRecord(device) {
+      const url = BASE_URL + device.entry + "/data";
+
+      // 必须按时间字段倒序，否则接口返回的是【最旧】的一条（不是最新的）
+      const bodies = [
+        { limit: 1, skip: 0, sort: { [TIME_KEY]: "desc" } },
+        { limit: 1, skip: 0, sort: { Datetime: "desc" } },
+        { limit: 1, skip: 0 }
+      ];
+
+      const headers = [
+        { "Content-Type": "application/json", "Authorization": "Bearer " + API_KEY },
+        { "Content-Type": "application/json", "Authorization": API_KEY },
+        { "Content-Type": "application/json", "x-api-key": API_KEY }
+      ];
+
+      let lastError = "请求失败";
+
+      for (const body of bodies) {
+        for (const header of headers) {
+          let response;
+          try {
+            response = await fetch(url, {
+              method: "POST",
+              headers: header,
+              body: JSON.stringify(body)
+            });
+          } catch (error) {
+            lastError = error.message || lastError;
+            continue;
+          }
+
+          const text = await response.text();
+          let result = null;
+          try {
+            result = JSON.parse(text);
+          } catch (e) {
+            lastError = "返回的不是 JSON（HTTP " + response.status + "）";
+            continue;
+          }
+
+          // 这个接口出错时也会返回 HTTP 200，错误码放在 code 里
+          if (result && typeof result.code === "number" && result.code !== 0) {
+            lastError = result.msg || ("接口错误码 " + result.code);
+
+            if (!AUTH_ERROR_CODES.has(result.code)) {
+              // 参数错 / 限流 / 表单不存在 —— 换鉴权头和请求体都没用，直接报真实原因
+              throw new Error(lastError);
+            }
+            continue;
+          }
+
+          if (!response.ok) {
+            lastError = result.msg || ("HTTP " + response.status);
+            continue;
+          }
+
+          const list = Array.isArray(result.data) ? result.data : [];
+          if (!list.length) {
+            lastError = "接口返回为空";
+            continue;
+          }
+          return list[0];
+        }
+      }
+
+      throw new Error(lastError);
+    }
+
+    function applyStatusColor(className) {
+      el.systemStatus.style.color = className === "online" ? "#68ffa8" : "#ff88a7";
+    }
+
+    async function loadActiveDevice(options) {
+      const silent = options && options.silent;
+      const device = DEVICES.find(item => item.id === state.activeDeviceId);
+      if (!device) return;
+
+      el.deviceTitle.textContent = device.name;
+
+      if (!silent) {
+        el.uploadTime.textContent = "加载中";
+        el.systemStatus.textContent = "刷新中";
+        el.systemStatus.style.color = "#ffcf5a";
+        state.deviceStatus.set(device.id, { text: "加载中", className: "loading" });
+        renderNav();
+        renderEmpty("正在加载设备最新数据...");
+      }
+
+      try {
+        const record = await fetchLatestRecord(device);
+        state.cache.set(device.id, record);
+
+        const status = getStatusFromRecord(device, record);
+        state.deviceStatus.set(device.id, status);
+
+        renderMetrics(device, record);
+        renderNav();
+
+        const timeKey = state.timeKeys.get(device.id);
+        el.uploadTime.textContent = formatTime(record[timeKey]);
+        el.systemStatus.textContent = status.text;
+        applyStatusColor(status.className);
+      } catch (error) {
+        if (silent && state.cache.has(device.id)) {
+          // 静默刷新失败时保留上一次的状态，避免大屏突然变红
+          console.warn(device.name + " 静默刷新失败：" + error.message);
+          return;
+        }
+
+        renderEmpty(device.name + " 数据加载失败（" + error.message + "），请检查接口或鉴权配置。");
+        el.uploadTime.textContent = "--";
+        state.deviceStatus.set(device.id, { text: "离线", className: "offline" });
+        renderNav();
+        el.systemStatus.textContent = "离线";
+        applyStatusColor("offline");
+        console.error(device.name + " 数据加载失败：", error.message);
+      }
+    }
+
+    // 只按缓存的记录重算"在线/离线"，不重新请求接口
+    function refreshStatuses() {
+      if (!state.cache.size) return;
+
+      state.cache.forEach((record, deviceId) => {
+        const device = DEVICES.find(item => item.id === deviceId);
+        if (!device) return;
+        state.deviceStatus.set(deviceId, getStatusFromRecord(device, record));
+      });
+
+      renderNav();
+
+      const active = DEVICES.find(item => item.id === state.activeDeviceId);
+      const status = state.deviceStatus.get(active.id);
+      if (status) {
+        el.systemStatus.textContent = status.text;
+        applyStatusColor(status.className);
+      }
+    }
+
+    renderNav();
+    loadActiveDevice();
+
+    if (AUTO_REFRESH_MS > 0) {
+      setInterval(() => {
+        if (!document.hidden) loadActiveDevice({ silent: true });
+      }, AUTO_REFRESH_MS);
+    }
+
+    if (STATUS_TICK_MS > 0) {
+      setInterval(refreshStatuses, STATUS_TICK_MS);
+    }
+  </script>
+</body>
+</html>
