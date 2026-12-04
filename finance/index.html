@@ -559,45 +559,73 @@ document.getElementById('businessNext').addEventListener('click',()=>{businessSt
 document.getElementById('businessReload').addEventListener('click',()=>loadBusinessTable(true));
 renderBusinessTable();
 
-async function readAllOrders(url = ERP_URL, label = "销售订单") {
-  const orders = [], seen = new Set();
-  const limit = 300;
-  for (let skip = 0; ; skip += limit) {
-    status('正在读取'+label+' · 已读取 ' + orders.length + ' 张…');
-    await new Promise(resolve => setTimeout(resolve, 1100));
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + API_KEY },
-      body: JSON.stringify({ limit, skip }),
-      signal: AbortSignal.timeout(30000)
-    });
-    const payload = await response.json();
-    if (response.status === 429 || /frequency|频率|限流/i.test(payload.msg || "")) {
-      throw new Error("ERP 请求频率受限，请稍后点击刷新数据");
-    }
-    if (!response.ok || (typeof payload.code === 'number' && payload.code !== 0)) {
-      throw new Error(payload.msg || '读取失败，HTTP ' + response.status);
-    }
-    if (!Array.isArray(payload.data)) throw new Error('接口没有返回订单 data 数组');
-    for (const order of payload.data) {
-      if (order._id != null) {
-        if (seen.has(order._id)) throw new Error('分页出现重复订单，请重新刷新');
-        seen.add(order._id);
+// 所有接口共享请求启动间隔；第一条立即请求，后续请求交错，避免突发限流。
+let requestQueue=Promise.resolve();
+let nextRequestAt=0;
+const waitMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function requestSlot() {
+  const slot=requestQueue.then(async()=>{
+    const delay=nextRequestAt-Date.now();
+    if(delay>0)await waitMs(delay);
+    nextRequestAt=Date.now()+1100;
+  });
+  requestQueue=slot.catch(()=>{});
+  return slot;
+}
+const pendingReads=new Map();
+function readAllOrders(url=ERP_URL,label='销售订单') {
+  if(pendingReads.has(url))return pendingReads.get(url);
+  const task=fetchAllOrderPages(url,label).finally(()=>pendingReads.delete(url));
+  pendingReads.set(url,task);
+  return task;
+}
+async function fetchAllOrderPages(url,label) {
+  const orders=[],seen=new Set(),limit=300;
+  for(let skip=0;;skip+=limit) {
+    let payload;
+    for(let attempt=0;;attempt++) {
+      await requestSlot();
+      status('正在更新'+label+' · 已读取 '+orders.length+' 张…');
+      const response=await fetch(url,{
+        method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+API_KEY},
+        body:JSON.stringify({limit,skip}),signal:AbortSignal.timeout(30000)
+      });
+      payload=await response.json();
+      if(response.status===429||/frequency|频率|限流/i.test(payload.msg||'')) {
+        if(attempt>=3)throw new Error('ERP 请求频率受限，请稍后刷新');
+        const retrySeconds=Number(response.headers?.get('Retry-After'));
+        const delay=Math.max((Number.isFinite(retrySeconds)?retrySeconds:0)*1000,2000*2**attempt);
+        nextRequestAt=Math.max(nextRequestAt,Date.now()+delay);
+        continue;
       }
+      if(!response.ok||(typeof payload.code==='number'&&payload.code!==0))throw new Error(payload.msg||'HTTP '+response.status);
+      if(!Array.isArray(payload.data))throw new Error('接口没有返回订单 data 数组');
+      break;
+    }
+    for(const order of payload.data) {
+      if(order._id!=null){if(seen.has(order._id))throw new Error('分页出现重复订单，请重新刷新');seen.add(order._id);}
       orders.push(order);
     }
-    if (payload.data.length < limit) return orders;
-    if (skip >= 3000000) throw new Error('订单数量超过读取上限');
+    if(payload.data.length<limit)return orders;
+    if(skip>=3000000)throw new Error('订单数量超过读取上限');
   }
 }
-async function refresh() {
-  if (loading || businessBusy) return;
-  loading = true;
-  const button = document.getElementById('refresh');
-  button.disabled = true;
-  try {
-    const sales = await readAllOrders(ERP_URL, '销售订单');
-    const purchases = await readAllOrders(PURCHASE_URL, '采购订单');
+const DASHBOARD_CACHE_KEY='erp-finance-dashboard-v1';
+let dashboardUpdatedAt=0;
+// 仅缓存本看板使用的字段，减少存储与序列化开销。
+function compactRecords(records,kind) {
+  const fields=new Set([BUSINESS_TABLES[kind].details,BUSINESS_TABLES[kind].date,BUSINESS_TABLES[kind].no,
+    '_widget_1787040682234','_widget_1787713386854','_widget_1787279391243']);
+  BUSINESS_TABLES[kind].cols.forEach(col=>fields.add(col[1]));
+  const detailFields=new Set(kind==='sales'?['_widget_1787037683535','_widget_1792550081594','_widget_1793345226252','_widget_1793345226406']:['_widget_1787279391907','_widget_1787279394139']);
+  BUSINESS_TABLES[kind].cols.filter(col=>col[3]!=='parent').forEach(col=>detailFields.add(col[1]));
+  return records.map(record=>{
+    const out={};for(const field of fields)if(Object.hasOwn(record,field))out[field]=record[field];
+    out[BUSINESS_TABLES[kind].details]=(record[BUSINESS_TABLES[kind].details]||[]).map(row=>{const item={};for(const field of detailFields)if(Object.hasOwn(row,field))item[field]=row[field];return item;});
+    return out;
+  });
+}
+function renderDashboard(sales,purchases) {
     let total = 0, correction = 0;
     for (const order of purchases) {
       const value = order[PURCHASE_TOTAL_FIELD] ?? order['含税总金额'];
@@ -623,23 +651,59 @@ async function refresh() {
     document.getElementById('purchase').textContent = moneyFormat.format(total / 10000);
     document.getElementById('salesPurchaseDifference').textContent = moneyFormat.format((salesTotals.revenue - total) / 10000);
     status('实时数据 · 销售 '+sales.length+' 张 / 采购 '+purchases.length+' 张 · '+new Date().toLocaleString('zh-CN',{hour12:false})+' · 每分钟自动刷新');
-  }
-  catch (error) {
-    if (error instanceof TypeError && /fetch/i.test(error.message)) {
-      error = new Error('浏览器无法访问 ERP 接口，请检查网络及接口跨域许可');
-    }
-    reportError(error);
-  } finally {
-    loading = false; button.disabled = false;
-    if (["outbound","inbound"].includes(businessState.key)) loadBusinessTable(true);
+}
+function saveDashboard(sales,purchases,updatedAt) {
+  try{localStorage.setItem(DASHBOARD_CACHE_KEY,JSON.stringify({version:1,updatedAt,sales:compactRecords(sales,'sales'),purchases:compactRecords(purchases,'purchase')}));}catch(error){/* 隐私模式或配额限制不影响实时显示。 */}
+}
+function restoreDashboard() {
+  try{
+    const cached=JSON.parse(localStorage.getItem(DASHBOARD_CACHE_KEY)||'null');
+    if(cached?.version!==1||!Array.isArray(cached.sales)||!Array.isArray(cached.purchases)||!Number.isFinite(cached.updatedAt))return;
+    renderDashboard(cached.sales,cached.purchases);
+    dashboardUpdatedAt=cached.updatedAt;
+    status('上次数据 · '+new Date(cached.updatedAt).toLocaleString('zh-CN',{hour12:false})+' · 正在后台更新');
+  }catch(error){/* 缓存无效时直接读接口。 */}
+}
+async function refresh() {
+  if(loading||businessBusy)return;
+  loading=true;
+  const button=document.getElementById('refresh');button.disabled=true;
+  try {
+    // 两类请求共享节流器，不会同时突发；各自分页可在等待网络时交错执行。
+    const results=await Promise.allSettled([
+      readAllOrders(ERP_URL,'销售订单').then(sales=>{
+        cacheBusinessRecords('sales',sales);renderBusinessTable();
+        setSalesOrders(sales);
+        // 新销售和旧采购不能计算同一批次的净额。
+        document.getElementById('salesPurchaseDifference').textContent='—';
+        status('销售已更新 · 正在等待采购数据');
+        return sales;
+      }),
+      readAllOrders(PURCHASE_URL,'采购订单')
+    ]);
+    const failure=results.find(result=>result.status==='rejected');
+    if(failure)throw failure.reason;
+    const sales=results[0].value,purchases=results[1].value;
+    renderDashboard(sales,purchases);
+    dashboardUpdatedAt=Date.now();
+    status('实时数据 · 销售 '+sales.length+' 张 / 采购 '+purchases.length+' 张 · '+new Date(dashboardUpdatedAt).toLocaleString('zh-CN',{hour12:false})+' · 每分钟自动刷新');
+    // 让浏览器先完成绘制，再写入本地缓存。
+    setTimeout(()=>saveDashboard(sales,purchases,dashboardUpdatedAt),0);
+  }catch(error){
+    const cacheMessage=dashboardUpdatedAt?'（上次完整数据：'+new Date(dashboardUpdatedAt).toLocaleString('zh-CN',{hour12:false})+'）':'';
+    status('更新未完成：'+error.message+cacheMessage,true);
+  }finally{
+    loading=false;button.disabled=false;
+    if(['outbound','inbound'].includes(businessState.key))loadBusinessTable(true);
   }
 }
 document.getElementById('refresh').addEventListener('click', refresh);
 function tick() { document.getElementById('clock').textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false }); }
 tick(); setInterval(tick, 1000);
+restoreDashboard();
 refresh();
 setInterval(function () { if (!document.hidden) refresh(); }, AUTO_REFRESH_MS);
-document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now()-dashboardUpdatedAt>=AUTO_REFRESH_MS) refresh(); });
 </script>
 </body>
 </html>
