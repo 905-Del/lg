@@ -13,6 +13,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .hd{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:8px 2px 24px}
 .brand{display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:.22em;color:#7fd7e8;margin-bottom:12px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.header-branding{display:flex;align-items:center;gap:28px;flex-wrap:wrap}.company-brand{display:flex;align-items:center;gap:12px}.company-brand img{width:68px;height:62px;object-fit:contain;filter:drop-shadow(0 0 8px #c8a45c66)}.company-name{display:flex;flex-direction:column;gap:5px}.company-name b{font-size:20px;letter-spacing:1px;background:linear-gradient(180deg,#f8e2ac,#e6c273 52%,#c99a44);background-clip:text;color:transparent;white-space:nowrap}.company-name span{font-size:9px;letter-spacing:.9px;color:#c9a25c;white-space:nowrap}@media(max-width:600px){.header-branding{gap:18px}.company-brand{gap:8px}.company-brand img{width:48px;height:46px}.company-name b{font-size:15px;letter-spacing:0}.company-name span{font-size:7px;letter-spacing:.2px}.hd .clock{font-size:15px}}
 h1{font-size:32px;letter-spacing:.1em;background:linear-gradient(180deg,#fff,#c5f4ff 45%,#5fd6ef);background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #22d3ee40)}
 .tag{display:block;margin-top:10px;font:11px var(--mono);letter-spacing:.22em;color:#5d7f96}
 .clock{font:26px var(--mono);color:#dff8ff;white-space:nowrap}
@@ -70,11 +71,13 @@ button:hover,.upload:hover{background:#22d3ee20}button:disabled{opacity:.5;curso
 .business-table th{position:sticky;top:0;z-index:1;text-align:left;background:#0b1d2a;color:#8cdbf0;padding:11px 12px;font-weight:600;border-bottom:1px solid #22d3ee33}
 .business-table td{padding:11px 12px;color:#b9cedc;border-bottom:1px solid #78aac814;max-width:290px;overflow:hidden;text-overflow:ellipsis}
 .business-table tbody tr:nth-child(even){background:#22d3ee05}.business-table tbody tr:hover{background:#22d3ee0e}
+.business-table tbody tr{cursor:pointer}.business-table tbody tr:focus{outline:1px solid #22d3ee;outline-offset:-1px}
 .business-table .numeric{text-align:right;font-family:var(--mono)}
 .business-table .empty{text-align:center;padding:35px;color:#63798c}
 .business-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:#63798c;font-size:11px;margin-top:12px}
 .business-pager{display:flex;align-items:center;gap:8px}.business-pager button{padding:3px 10px}.business-footer .error{color:#fb7185}
 @media(max-width:600px){.business-panel{padding:12px}.business-controls{width:100%}.business-tabs{width:100%}.business-tabs button{flex:1;padding:7px 8px}#businessSearch{flex:1;min-width:140px}}
+.order-modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#02070dcc}.order-modal[hidden]{display:none}.order-dialog{width:min(720px,100%);max-height:min(760px,90vh);overflow:auto;border:1px solid #22d3ee55;border-radius:8px;background:linear-gradient(160deg,#0b1c2a,#061019);box-shadow:0 18px 60px #000b;padding:22px}.order-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}.order-dialog h3{font-size:17px;color:#e6f7ff}.order-dialog-close{font-size:20px;line-height:1;padding:4px 9px}.order-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.order-detail-item{padding:10px 12px;border:1px solid #22d3ee1f;border-radius:5px;background:#07141f}.order-detail-item small{display:block;color:#63798c;font-size:11px;margin-bottom:5px}.order-detail-item strong{display:block;color:#d4edf7;font-size:13px;word-break:break-word;font-weight:500}@media(max-width:600px){.order-detail-grid{grid-template-columns:1fr}}
 
 
 .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -84,7 +87,7 @@ button:hover,.upload:hover{background:#22d3ee20}button:disabled{opacity:.5;curso
 </head>
 <body>
 <main class="wrap">
-  <header class="hd"><div><div class="brand"><i class="dot"></i>ERP / 财务管理</div><h1>财务分析数据看板</h1><span class="tag">FINANCE OVERVIEW</span></div><time class="clock" id="clock"></time></header>
+  <header class="hd"><div class="header-branding"><div class="company-brand"><img src="assets/logo-mark.png" alt="江铜集团徽标"><div class="company-name"><b>江西电缆有限责任公司</b><span>JIANGXI CABLE COMPANY LIMITED</span></div></div><div><div class="brand"><i class="dot"></i>ERP / 财务管理</div><h1>财务分析数据看板</h1><span class="tag">FINANCE OVERVIEW</span></div></div><time class="clock" id="clock"></time></header>
   <div class="bar"><span id="status" role="status" aria-live="polite">正在连接 ERP…</span><div class="actions"><button id="refresh" type="button">刷新数据</button></div></div>
   <section class="kpis" aria-label="销售汇总指标">
     <article class="kpi" style="--acc:#22d3ee"><div class="top"><div class="lb">销售收入<span>REVENUE</span></div><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M8 8l4 4 4-4M8 12h8M8 15h8M12 12v6"/></svg></div></div><div class="val"><span id="revenue">—</span><small>万元</small></div></article>
@@ -144,6 +147,14 @@ button:hover,.upload:hover{background:#22d3ee20}button:disabled{opacity:.5;curso
   </section>
 
 </main>
+<div id="orderModal" class="order-modal" hidden>
+  <section class="order-dialog" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle" tabindex="-1">
+    <div class="order-dialog-head"><h3 id="orderDetailTitle">订单详情</h3><button type="button" class="order-dialog-close" id="orderDetailClose" aria-label="关闭详情">×</button></div>
+    <div id="orderDetailSummary" class="order-detail-grid"></div>
+    <h4 style="margin:20px 0 12px;font-size:14px;color:#8cdbf0">物料明细</h4>
+    <div class="business-scroll"><table class="business-table"><thead id="orderDetailHead"></thead><tbody id="orderDetailBody"></tbody></table></div>
+  </section>
+</div>
 <script>
 /*
 * Licensed to the Apache Software Foundation (ASF) under one
@@ -299,7 +310,7 @@ function monthKey(value) {
   return parts.find(x=>x.type==='year').value+'-'+parts.find(x=>x.type==='month').value;
 }
 function aggregateMonthly(sales, purchases) {
-  const buckets = new Map();
+  const buckets = new Map(), salesMonths = new Set();
   let skippedSales=0, skippedPurchases=0;
   function add(month, type, value) {
     if (!buckets.has(month)) buckets.set(month,{sales:0,purchases:0});
@@ -308,6 +319,7 @@ function aggregateMonthly(sales, purchases) {
   for (const order of sales) {
     const month = monthKey(order['_widget_1787040681747'] ?? order['订单日期']);
     if (!month) { skippedSales++; continue; }
+    salesMonths.add(month);
     add(month,'sales',summarizeSalesOrders([order]).revenue);
   }
   for (const order of purchases) {
@@ -315,19 +327,8 @@ function aggregateMonthly(sales, purchases) {
     if (!month) { skippedPurchases++; continue; }
     add(month,'purchases',number(order[PURCHASE_TOTAL_FIELD] ?? order['含税总金额']));
   }
-  const sorted = [...buckets.keys()].sort();
-  const months=[];
-  if (sorted.length) {
-    let [year,month] = sorted[0].split('-').map(Number);
-    const last=sorted[sorted.length-1];
-    for(let count=0;count<2400;count++) {
-      const key=year+'-'+String(month).padStart(2,'0');
-      if(key>last)break;
-      months.push(key);
-      month++;if(month===13){month=1;year++;}
-    }
-    if(months[months.length-1]!==last)throw new Error('订单日期跨度超过支持范围，请检查日期');
-  }
+  // 横轴仅保留存在销售订单的月份，采购金额按相同月份对齐。
+  const months = [...salesMonths].sort();
   return {months,sales:months.map(m=>(buckets.get(m)?.sales || 0)/10000),purchases:months.map(m=>(buckets.get(m)?.purchases || 0)/10000),skippedSales,skippedPurchases};
 }
 const trendChart = echarts.init(document.getElementById('monthlyTrend'));
@@ -486,7 +487,7 @@ function makeBusinessRows(records,key) {
     // 无物料明细的单据仍展示一行，不当作零张单据。
     for(const item of (details.length?details:[{}])) {
       const date=businessDate(record[config.date]);
-      rows.push({date,no:businessText(record[config.no]),cells:config.cols.map(col=>{
+      rows.push({record,key,date,no:businessText(record[config.no]),cells:config.cols.map(col=>{
         if(col[1]==='date')return date;
         if(col[1]==='no')return businessText(record[config.no]);
         const value=(col[3]==='parent'?record:item)[col[1]];
@@ -522,6 +523,10 @@ function renderBusinessTable() {
   businessState.page=Math.min(businessState.page,pages-1);
   for(const row of rows.slice(businessState.page*businessState.size,(businessState.page+1)*businessState.size)) {
     const tr=document.createElement('tr');
+    tr.tabIndex=0;tr.title='点击查看'+config.label+'详情';
+    tr.setAttribute('aria-label',config.label+' '+row.no+'，查看详情');
+    tr.addEventListener('click',()=>openOrderDetail(row,tr));
+    tr.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openOrderDetail(row,tr);}});
     row.cells.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;td.title=value;if(['money','qty'].includes(config.cols[index][2]))td.className='numeric';tr.append(td);});
     body.append(tr);
   }
@@ -533,6 +538,31 @@ function renderBusinessTable() {
   document.getElementById('businessState').textContent=cache?.error?(cache.rows.length?'更新失败，保留上次数据：':'读取失败：')+cache.error:cache?'更新于 '+cache.updatedAt.toLocaleTimeString('zh-CN',{hour12:false}):'等待读取';
   document.getElementById('businessState').classList.toggle('error',!!cache?.error);
 }
+let orderDetailTrigger=null,orderDetailOverflow='';
+function openOrderDetail(row,trigger) {
+  const config=BUSINESS_TABLES[row.key],modal=document.getElementById('orderModal');
+  const summary=document.getElementById('orderDetailSummary');summary.replaceChildren();
+  document.getElementById('orderDetailTitle').textContent=config.label+'详情 · '+row.no;
+  config.cols.forEach((col,index)=>{
+    if(!['date','no'].includes(col[1])&&col[3]!=='parent')return;
+    const item=document.createElement('div'),label=document.createElement('small'),value=document.createElement('strong');
+    item.className='order-detail-item';label.textContent=col[0];value.textContent=row.cells[index];item.append(label,value);summary.append(item);
+  });
+  const head=document.getElementById('orderDetailHead'),body=document.getElementById('orderDetailBody');head.replaceChildren();body.replaceChildren();
+  const header=document.createElement('tr');
+  const detailCols=config.cols.map((col,index)=>({col,index})).filter(({col})=>!['date','no'].includes(col[1])&&col[3]!=='parent');
+  for(const {col} of detailCols){const th=document.createElement('th');th.textContent=col[0];if(['money','qty'].includes(col[2]))th.className='numeric';header.append(th);}head.append(header);
+  const lines=makeBusinessRows([row.record],row.key);
+  for(const line of lines){const tr=document.createElement('tr');for(const {col,index} of detailCols){const td=document.createElement('td');td.textContent=line.cells[index];td.title=line.cells[index];if(['money','qty'].includes(col[2]))td.className='numeric';tr.append(td);}body.append(tr);}
+  orderDetailTrigger=trigger;orderDetailOverflow=document.body.style.overflow;modal.hidden=false;document.body.style.overflow='hidden';document.getElementById('orderDetailClose').focus();
+}
+function closeOrderDetail(){document.getElementById('orderModal').hidden=true;document.body.style.overflow=orderDetailOverflow;if(orderDetailTrigger?.isConnected)orderDetailTrigger.focus();}
+document.getElementById('orderDetailClose').addEventListener('click',closeOrderDetail);
+document.getElementById('orderModal').addEventListener('click',event=>{if(event.target===event.currentTarget)closeOrderDetail();});
+document.getElementById('orderModal').addEventListener('keydown',event=>{
+  if(event.key==='Escape'){event.preventDefault();closeOrderDetail();}
+  if(event.key==='Tab'){event.preventDefault();document.getElementById('orderDetailClose').focus();}
+});
 async function loadBusinessTable(force=false) {
   const key=businessState.key;
   if(businessBusy||loading)return;
